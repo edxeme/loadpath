@@ -30,9 +30,9 @@ ties identically in every port.
 ## Layout
 
 ```
-java/    Maven project, JUnit 5
-rust/    Cargo crate, std-only
-cpp/     CMake project, zero-dependency test harness
+java/    Maven project, JUnit 5, loadpath CLI
+rust/    Cargo crate, std-only, loadpath binary
+cpp/     CMake project, zero-dependency test harness, loadpath-cli
 fixtures/cases/*.tsv   shared test vectors, consumed by all three suites
 ```
 
@@ -57,6 +57,21 @@ expect_makespan	4
 Adding a case means adding one file; all three suites pick it up on the next
 run. This caught real drift twice during development — a mutation bug in the
 Java topological walk and a working-directory assumption in the C++ runner.
+
+## CLI
+
+Every port ships the same binary. Point it at a TSV schedule — the fixtures
+double as inputs:
+
+```
+$ java -cp java/target/classes io.github.edxeme.loadpath.Cli fixtures/cases/small-house.tsv
+$ cargo run --manifest-path rust/Cargo.toml -- fixtures/cases/small-house.tsv
+$ cpp/build/loadpath-cli fixtures/cases/small-house.tsv
+```
+
+All three print the same report: task count, makespan, every critical path,
+the full schedule with float, and the Mermaid diagram. Byte-identical output,
+pinned by golden tests in each port and smoke-tested in CI.
 
 ## Diagram export
 

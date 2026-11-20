@@ -237,8 +237,6 @@ bool Cpm::is_binding_edge(const Edge& edge, const FinishMap& finish) const {
     return std::fabs(finish.at(edge.before) - succ_early_start) <= 1e-9;
 }
 
-namespace {
-
 std::string fmt_number(double value) {
     std::ostringstream out;
     if (value == static_cast<double>(static_cast<long long>(value))) {
@@ -249,7 +247,38 @@ std::string fmt_number(double value) {
     return out.str();
 }
 
+namespace {
+
+std::vector<std::string> tsv_split(const std::string& line) {
+    std::vector<std::string> parts;
+    std::string item;
+    std::istringstream stream(line);
+    while (std::getline(stream, item, '\t')) {
+        parts.push_back(item);
+    }
+    return parts;
+}
+
 }  // namespace
+
+Cpm load_tsv(std::istream& in) {
+    Cpm cpm;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#' || line.rfind("expect_", 0) == 0) {
+            continue;
+        }
+        const std::vector<std::string> parts = tsv_split(line);
+        if (parts[0] == "task") {
+            cpm.add_task(parts[1], std::stod(parts[2]));
+        } else if (parts[0] == "edge") {
+            cpm.add_dependency(parts[1], parts[2]);
+        } else {
+            throw std::invalid_argument("bad line: " + line);
+        }
+    }
+    return cpm;
+}
 
 std::string Cpm::to_mermaid() const {
     const std::vector<TaskTimes> rows = schedule();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <iosfwd>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -104,5 +105,17 @@ private:
     std::vector<Edge> edges_;
     std::unordered_map<std::string, std::size_t> index_;
 };
+
+/// Formats integral values without a decimal point.
+[[nodiscard]] std::string fmt_number(double value);
+
+/// Parses a TSV schedule from a stream. Blank lines and {@code #} comments
+/// are skipped; expect_* annotations (test-suite concerns) are ignored so
+/// fixture files double as CLI input.
+[[nodiscard]] Cpm load_tsv(std::istream& in);
+
+/// Renders a full analysis report: makespan, every critical path, the
+/// schedule table, and the Mermaid diagram. Byte-identical across ports.
+[[nodiscard]] std::string render(const Cpm& cpm);
 
 }  // namespace loadpath

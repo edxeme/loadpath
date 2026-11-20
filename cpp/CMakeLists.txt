@@ -4,8 +4,11 @@ project(loadpath LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_library(loadpath src/cpm.cpp)
+add_library(loadpath src/cpm.cpp src/report.cpp)
 target_include_directories(loadpath PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+add_executable(loadpath-cli src/main.cpp)
+target_link_libraries(loadpath-cli PRIVATE loadpath)
 
 enable_testing()
 add_executable(test_cpm tests/test_cpm.cpp)

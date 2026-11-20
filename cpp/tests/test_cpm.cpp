@@ -199,6 +199,33 @@ TEST(mermaid_marks_binding_critical_edges_as_heavy) {
     CHECK(cpm.to_mermaid() == expected);
 }
 
+TEST(report_matches_the_cross_port_golden) {
+    std::ifstream file("../fixtures/cases/parallel-branches.tsv");
+    CHECK(file.good());
+    if (!file.good()) {
+        return;
+    }
+    const loadpath::Cpm cpm = loadpath::load_tsv(file);
+
+    const std::string expected =
+        "tasks: 4\n"
+        "makespan: 10\n"
+        "critical paths: 1\n"
+        "  a -> long -> z\n"
+        "schedule:\n"
+        "  a           es=0 ef=2 ls=0 lf=2 float=0\n"
+        "  short       es=2 ef=5 ls=6 lf=9 float=4\n"
+        "  long        es=2 ef=9 ls=2 lf=9 float=0\n"
+        "  z           es=9 ef=10 ls=9 lf=10 float=0\n"
+        "mermaid:\n"
+        "  graph LR\n"
+        "      a[\"a (2)\"] --> short[\"short (3)\"]\n"
+        "      a[\"a (2)\"] ==> long[\"long (7)\"]\n"
+        "      short[\"short (3)\"] --> z[\"z (1)\"]\n"
+        "      long[\"long (7)\"] ==> z[\"z (1)\"]\n";
+    CHECK(loadpath::render(cpm) == expected);
+}
+
 TEST(cycle_is_rejected) {
     Cpm cpm;
     cpm.add_task("a", 1)

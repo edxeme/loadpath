@@ -3,6 +3,10 @@
 //! Mirrors the Java module: same API shape, same tie-breaking by insertion
 //! order, same validation vectors under `fixtures/`.
 
+mod report;
+
+pub use report::{load_tsv, render};
+
 use std::collections::HashMap;
 use std::fmt;
 
@@ -20,6 +24,7 @@ pub enum CpmError {
     DuplicateTask(String),
     Cycle,
     NegativeDuration(String),
+    BadLine(String),
 }
 
 impl fmt::Display for CpmError {
@@ -29,6 +34,7 @@ impl fmt::Display for CpmError {
             CpmError::DuplicateTask(name) => write!(f, "duplicate task: {name}"),
             CpmError::Cycle => write!(f, "dependency cycle detected"),
             CpmError::NegativeDuration(name) => write!(f, "duration must be >= 0: {name}"),
+            CpmError::BadLine(line) => write!(f, "bad line: {line}"),
         }
     }
 }
@@ -404,7 +410,7 @@ impl Cpm {
 }
 
 /// Renders integral values without a decimal point.
-fn fmt_number(value: f64) -> String {
+pub(crate) fn fmt_number(value: f64) -> String {
     if value == value.trunc() {
         format!("{}", value as i64)
     } else {

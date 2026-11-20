@@ -16,6 +16,10 @@ jobs:
           java-version: 21
       - name: Test
         run: mvn -B --file java/pom.xml test
+      - name: Smoke
+        run: |
+          mvn -B -q -f java/pom.xml compile
+          java -cp java/target/classes io.github.edxeme.loadpath.Cli fixtures/cases/small-house.tsv | grep -q makespan
 
   rust:
     runs-on: ubuntu-latest
@@ -24,6 +28,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Test
         run: cargo test --manifest-path rust/Cargo.toml
+      - name: Smoke
+        run: cargo run --quiet --manifest-path rust/Cargo.toml -- fixtures/cases/small-house.tsv | grep -q makespan
 
   cpp:
     runs-on: ubuntu-latest
@@ -35,3 +41,5 @@ jobs:
         run: cmake --build cpp/build
       - name: Test
         run: ctest --test-dir cpp/build --output-on-failure
+      - name: Smoke
+        run: cpp/build/loadpath-cli fixtures/cases/small-house.tsv | grep -q makespan

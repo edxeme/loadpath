@@ -389,6 +389,56 @@ std::string Cpm::to_gantt(int scale) const {
     return out;
 }
 
+namespace {
+
+class Lcg {
+public:
+    explicit Lcg(std::uint64_t seed)
+        : state_(seed) {}
+
+    std::uint32_t next_u32() {
+        state_ = state_ * 6364136223846793005ULL + 1442695040888963407ULL;
+        return static_cast<std::uint32_t>(state_ >> 32);
+    }
+
+    std::uint32_t below(std::uint32_t bound) {
+        return static_cast<std::uint32_t>(next_u32() % bound);
+    }
+
+private:
+    std::uint64_t state_;
+};
+
+}  // namespace
+
+Cpm generate_random_dag(int task_count, int fanout, std::uint64_t seed) {
+    if (task_count <= 0 || fanout <= 0) {
+        throw std::invalid_argument("task count and fanout must be positive");
+    }
+    Lcg rng(seed);
+    Cpm cpm;
+    for (int i = 0; i < task_count; ++i) {
+        cpm.add_task("t" + std::to_string(i), 1.0 + rng.below(10));
+    }
+    for (int i = 1; i < task_count; ++i) {
+        std::vector<bool> picked(static_cast<std::size_t>(i), false);
+        int added = 0;
+        while (added < std::min(fanout, i)) {
+            const std::uint32_t pick = rng.below(static_cast<std::uint32_t>(i));
+            if (!picked[pick]) {
+                picked[pick] = true;
+                ++added;
+            }
+        }
+        for (int p = 0; p < i; ++p) {
+            if (picked[p]) {
+                cpm.add_dependency("t" + std::to_string(p), "t" + std::to_string(i));
+            }
+        }
+    }
+    return cpm;
+}
+
 const std::string* Cpm::dominating_predecessor(
     const std::string& name,
     const std::unordered_map<std::string, double>& finish) const {

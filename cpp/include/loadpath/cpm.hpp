@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <iosfwd>
 #include <stdexcept>
 #include <string>
@@ -115,6 +116,12 @@ private:
 
 /// Formats integral values without a decimal point.
 [[nodiscard]] std::string fmt_number(double value);
+
+/// Builds a random DAG with `task_count` tasks and `fanout` predecessors
+/// per task (capped by availability). An LCG-64 stream drives both task
+/// durations and precedence picks, so identical seeds produce identical
+/// graphs in every port.
+[[nodiscard]] Cpm generate_random_dag(int task_count, int fanout, std::uint64_t seed);
 
 /// Parses a TSV schedule from a stream. Blank lines and {@code #} comments
 /// are skipped; expect_* annotations (test-suite concerns) are ignored so

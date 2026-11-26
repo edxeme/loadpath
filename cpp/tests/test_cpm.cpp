@@ -276,6 +276,23 @@ TEST(gantt_draws_work_bars_and_float_dots) {
     CHECK(cpm.to_gantt(2) == expected);
 }
 
+TEST(same_seed_builds_the_same_graph) {
+    const loadpath::Cpm first = loadpath::generate_random_dag(200, 2, 42);
+    const loadpath::Cpm second = loadpath::generate_random_dag(200, 2, 42);
+
+    CHECK_NEAR(first.makespan(), second.makespan(), 1e-9);
+    CHECK(first.critical_paths() == second.critical_paths());
+}
+
+/// Pinned against the Java and Rust ports: the LCG-64 stream builds the
+/// identical graph everywhere, so the makespan must agree to the digit.
+TEST(seed_forty_two_matches_the_cross_port_vector) {
+    const loadpath::Cpm dag = loadpath::generate_random_dag(200, 2, 42);
+
+    CHECK_NEAR(dag.makespan(), 134.0, 1e-9);
+    CHECK(dag.critical_paths().size() == 2);
+}
+
 TEST(cycle_is_rejected) {
     Cpm cpm;
     cpm.add_task("a", 1)

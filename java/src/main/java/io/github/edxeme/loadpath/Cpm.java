@@ -261,6 +261,74 @@ public final class Cpm {
         return out.toString();
     }
 
+    /**
+     * Graphviz digraph of the schedule: bold edges on binding critical
+     * dependencies, node labels carrying the duration.
+     */
+    public String toDot() {
+        Map<String, TaskTimes> times = new LinkedHashMap<>();
+        Set<String> critical = new LinkedHashSet<>();
+        for (TaskTimes row : schedule()) {
+            times.put(row.name(), row);
+            if (row.isCritical()) {
+                critical.add(row.name());
+            }
+        }
+        StringBuilder out = new StringBuilder("digraph loadpath {\n  rankdir=LR;\n");
+        for (Task task : tasks.values()) {
+            out.append("  ").append(task.name())
+                    .append(" [label=\"").append(task.name())
+                    .append(" (").append(trim(task.duration()))
+                    .append(")\"];")
+                    .append('\n');
+        }
+        Set<String> emitted = new LinkedHashSet<>();
+        for (Edge edge : edges) {
+            String key = edge.before() + " -> " + edge.after();
+            if (!emitted.add(key)) {
+                continue;
+            }
+            boolean heavy = critical.contains(edge.before()) && critical.contains(edge.after())
+                    && isBinding(edge, times);
+            out.append("  ").append(edge.before()).append(" -> ").append(edge.after());
+            if (heavy) {
+                out.append(" [style=bold]");
+            }
+            out.append(";\n");
+        }
+        out.append("}\n");
+        return out.toString();
+    }
+
+    /**
+     * ASCII Gantt chart at the given characters-per-time-unit scale: '#'
+     * covers the work span, '.' the float up to late finish.
+     */
+    public String toGantt(int scale) {
+        if (scale <= 0) {
+            throw new IllegalArgumentException("scale must be positive");
+        }
+        int width = (int) Math.round(makespan() * scale);
+        StringBuilder out = new StringBuilder();
+        for (TaskTimes row : schedule()) {
+            int start = (int) Math.round(row.earlyStart() * scale);
+            int end = (int) Math.round(row.earlyFinish() * scale);
+            int slack = (int) Math.round(row.lateFinish() * scale);
+            out.append(String.format("%-12s", row.name())).append('|');
+            for (int i = 0; i < width; i++) {
+                if (i >= start && i < end) {
+                    out.append('#');
+                } else if (i >= end && i < slack) {
+                    out.append('.');
+                } else {
+                    out.append(' ');
+                }
+            }
+            out.append('|').append('\n');
+        }
+        return out.toString();
+    }
+
     private static String trim(double value) {
         return value == Math.rint(value)
                 ? String.valueOf((long) value)

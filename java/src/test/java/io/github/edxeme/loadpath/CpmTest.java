@@ -167,6 +167,55 @@ class CpmTest {
     }
 
     @Test
+    void dotMarksBindingCriticalEdgesAsBold() {
+        Cpm cpm = new Cpm()
+                .addTask(new Task("a", 2))
+                .addTask(new Task("short", 3))
+                .addTask(new Task("long", 7))
+                .addTask(new Task("z", 1))
+                .addDependency(new Edge("a", "short"))
+                .addDependency(new Edge("a", "long"))
+                .addDependency(new Edge("short", "z"))
+                .addDependency(new Edge("long", "z"));
+
+        String expected = """
+                digraph loadpath {
+                  rankdir=LR;
+                  a [label="a (2)"];
+                  short [label="short (3)"];
+                  long [label="long (7)"];
+                  z [label="z (1)"];
+                  a -> short;
+                  a -> long [style=bold];
+                  short -> z;
+                  long -> z [style=bold];
+                }
+                """;
+        assertEquals(expected, cpm.toDot());
+    }
+
+    @Test
+    void ganttDrawsWorkBarsAndFloatDots() {
+        Cpm cpm = new Cpm()
+                .addTask(new Task("a", 2))
+                .addTask(new Task("short", 3))
+                .addTask(new Task("long", 7))
+                .addTask(new Task("z", 1))
+                .addDependency(new Edge("a", "short"))
+                .addDependency(new Edge("a", "long"))
+                .addDependency(new Edge("short", "z"))
+                .addDependency(new Edge("long", "z"));
+
+        String expected = """
+                a           |####                |
+                short       |    ######........  |
+                long        |    ##############  |
+                z           |                  ##|
+                """;
+        assertEquals(expected, cpm.toGantt(2));
+    }
+
+    @Test
     void cycleIsRejected() {
         Cpm cpm = new Cpm()
                 .addTask(new Task("a", 1))

@@ -31,6 +31,12 @@ public final class Report {
                     .append(" float=").append(trim(row.totalFloat()))
                     .append('\n');
         }
+        out.append("gantt (scale=2):\n");
+        for (String line : cpm.toGantt(2).split("\n")) {
+            if (!line.isEmpty()) {
+                out.append("  ").append(line).append('\n');
+            }
+        }
         out.append("mermaid:\n");
         for (String line : cpm.toMermaid().split("\n")) {
             if (!line.isEmpty()) {

@@ -3,8 +3,10 @@
 //! Mirrors the Java module: same API shape, same tie-breaking by insertion
 //! order, same validation vectors under `fixtures/`.
 
+mod random;
 mod report;
 
+pub use random::generate_random_dag;
 pub use report::{load_tsv, render};
 
 use std::collections::HashMap;
@@ -479,7 +481,7 @@ impl Cpm {
 }
 
 /// Renders integral values without a decimal point.
-pub(crate) fn fmt_number(value: f64) -> String {
+pub fn fmt_number(value: f64) -> String {
     if value == value.trunc() {
         format!("{}", value as i64)
     } else {

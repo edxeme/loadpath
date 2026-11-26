@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 - 2026-11-23
+
+- Added: Graphviz DOT export (`toDot()` / `to_dot()`) with bold binding
+  critical edges.
+- Added: ASCII Gantt chart in the report and `toGantt(scale)` / `to_gantt()`
+  API — `#` over the work span, `.` over the float.
+- Added: deterministic random-DAG generator (LCG-64) and a `bench` mode in
+  every CLI; the seed-42 makespan is pinned as a cross-port vector.
+- Added: CI bench smoke tests.
+
 ## 0.4.0 - 2026-11-20
 
 - Added: `loadpath` CLI in every port rendering a full report (makespan,

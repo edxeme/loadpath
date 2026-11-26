@@ -88,6 +88,26 @@ graph LR
 ```
 
 Golden tests pin the exact rendering in all three ports, indentation included.
+The same schedule also renders as a Graphviz digraph via `toDot()` /
+`to_dot()`, and as an ASCII Gantt chart where `#` marks the work span and
+`.` the float up to late finish.
+
+## Benchmarks
+
+Every CLI has a bench mode that generates a deterministic random DAG (an
+LCG-64 stream seeded explicitly) and times the full analysis, min of 5 runs:
+
+```
+$ cargo run --manifest-path rust/Cargo.toml -- bench 200 2 42
+tasks: 200
+fanout: 2
+seed: 42
+makespan: 134
+min of 5 runs: 22.095 ms
+```
+
+Same seed, same graph, same makespan — the seed-42 makespan is pinned as a
+test vector in all three ports, so the only variable left is the toolchain.
 
 ## Implementation notes
 
@@ -106,7 +126,10 @@ Java test scope.
 
 - [x] Late start/finish and total float per task
 - [x] Multiple critical paths
-- [x] Mermaid export of the schedule graph
+- [x] Mermaid and Graphviz export of the schedule graph
+- [x] Cross-language bench harness on a seeded random DAG
+- [ ] Resource-constrained scheduling (RCPSP)
+- [ ] WASM target for the Rust port
 
 ## License
 

@@ -57,6 +57,14 @@ pub fn render(cpm: &Cpm) -> Result<String, CpmError> {
             fmt_number(row.total_float),
         ));
     }
+    out.push_str("gantt (scale=2):\n");
+    for line in cpm.to_gantt(2)?.lines() {
+        if !line.is_empty() {
+            out.push_str("  ");
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
     out.push_str("mermaid:\n");
     for line in cpm.to_mermaid()?.lines() {
         if !line.is_empty() {
@@ -81,6 +89,11 @@ schedule:
   short       es=2 ef=5 ls=6 lf=9 float=4
   long        es=2 ef=9 ls=2 lf=9 float=0
   z           es=9 ef=10 ls=9 lf=10 float=0
+gantt (scale=2):
+  a           |####                |
+  short       |    ######........  |
+  long        |    ##############  |
+  z           |                  ##|
 mermaid:
   graph LR
       a["a (2)"] --> short["short (3)"]
@@ -104,5 +117,43 @@ mermaid:
     fn bad_lines_are_rejected() {
         let err = load_tsv("task\ta\t1\nbogus line\n").unwrap_err();
         assert_eq!(err, CpmError::BadLine("bogus line".into()));
+    }
+
+    #[test]
+    fn dot_marks_binding_critical_edges_as_bold() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../fixtures/cases/parallel-branches.tsv"
+        ))
+        .unwrap();
+        let cpm = load_tsv(&text).unwrap();
+        let expected = r#"digraph loadpath {
+  rankdir=LR;
+  a [label="a (2)"];
+  short [label="short (3)"];
+  long [label="long (7)"];
+  z [label="z (1)"];
+  a -> short;
+  a -> long [style=bold];
+  short -> z;
+  long -> z [style=bold];
+}
+"#;
+        assert_eq!(cpm.to_dot().unwrap(), expected);
+    }
+
+    #[test]
+    fn gantt_draws_work_bars_and_float_dots() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../fixtures/cases/parallel-branches.tsv"
+        ))
+        .unwrap();
+        let cpm = load_tsv(&text).unwrap();
+        let expected = "a           |####                |\n\
+            short       |    ######........  |\n\
+            long        |    ##############  |\n\
+            z           |                  ##|\n";
+        assert_eq!(cpm.to_gantt(2).unwrap(), expected);
     }
 }

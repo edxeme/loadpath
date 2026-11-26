@@ -384,6 +384,75 @@ impl Cpm {
         Ok(out)
     }
 
+    /// Graphviz digraph of the schedule: bold edges on binding critical
+    /// dependencies, node labels carrying the duration.
+    pub fn to_dot(&self) -> Result<String, CpmError> {
+        let schedule = self.schedule()?;
+        let finish = self.earliest_finish()?;
+        let is_critical: std::collections::HashSet<String> = schedule
+            .iter()
+            .filter(|row| row.is_critical())
+            .map(|row| row.name.clone())
+            .collect();
+
+        let mut out = String::from("digraph loadpath {\n  rankdir=LR;\n");
+        for name in &self.order {
+            out.push_str(&format!(
+                "  {} [label=\"{} ({})\"];\n",
+                name,
+                name,
+                fmt_number(self.durations[name])
+            ));
+        }
+        let mut emitted: std::collections::HashSet<(&str, &str)> = std::collections::HashSet::new();
+        for edge in &self.edges {
+            if !emitted.insert((edge.before.as_str(), edge.after.as_str())) {
+                continue;
+            }
+            let heavy = is_critical.contains(edge.before.as_str())
+                && is_critical.contains(edge.after.as_str())
+                && self.is_binding_edge(edge, &finish);
+            out.push_str("  ");
+            out.push_str(&edge.before);
+            out.push_str(" -> ");
+            out.push_str(&edge.after);
+            if heavy {
+                out.push_str(" [style=bold]");
+            }
+            out.push_str(";\n");
+        }
+        out.push_str("}\n");
+        Ok(out)
+    }
+
+    /// ASCII Gantt chart at the given characters-per-time-unit scale: '#'
+    /// covers the work span, '.' the float up to late finish.
+    pub fn to_gantt(&self, scale: u32) -> Result<String, CpmError> {
+        if scale == 0 {
+            return Err(CpmError::BadLine("scale must be positive".into()));
+        }
+        let scale = f64::from(scale);
+        let width = (self.makespan()? * scale).round() as usize;
+        let mut out = String::new();
+        for row in self.schedule()? {
+            let start = (row.early_start * scale).round() as usize;
+            let end = (row.early_finish * scale).round() as usize;
+            let slack = (row.late_finish * scale).round() as usize;
+            out.push_str(&format!("{:<12}|", row.name));
+            for i in 0..width {
+                if i >= start && i < end {
+                    out.push('#');
+                } else if i >= end && i < slack {
+                    out.push('.');
+                } else {
+                    out.push(' ');
+                }
+            }
+            out.push_str("|\n");
+        }
+        Ok(out)
+    }
+
     /// An edge binds two critical tasks when the predecessor's earliest
     /// finish equals the successor's earliest start.
     fn is_binding_edge(&self, edge: &Edge, finish: &HashMap<String, f64>) -> bool {

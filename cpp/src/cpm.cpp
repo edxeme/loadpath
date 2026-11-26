@@ -319,6 +319,76 @@ std::string Cpm::to_mermaid() const {
     return out;
 }
 
+std::string Cpm::to_dot() const {
+    const std::vector<TaskTimes> rows = schedule();
+    const FinishMap finish = earliest_finish();
+    std::unordered_set<std::string> critical;
+    for (const TaskTimes& row : rows) {
+        if (row.is_critical()) {
+            critical.insert(row.name);
+        }
+    }
+
+    std::string out = "digraph loadpath {\n  rankdir=LR;\n";
+    for (const Task& task : tasks_) {
+        out += "  ";
+        out += task.name;
+        out += " [label=\"";
+        out += task.name;
+        out += " (";
+        out += fmt_number(task.duration);
+        out += ")\"];\n";
+    }
+    std::unordered_set<std::string> emitted;
+    for (const Edge& edge : edges_) {
+        const std::string key = edge.before + " -> " + edge.after;
+        if (!emitted.insert(key).second) {
+            continue;
+        }
+        const bool heavy = critical.count(edge.before) != 0
+            && critical.count(edge.after) != 0 && is_binding_edge(edge, finish);
+        out += "  ";
+        out += edge.before;
+        out += " -> ";
+        out += edge.after;
+        if (heavy) {
+            out += " [style=bold]";
+        }
+        out += ";\n";
+    }
+    out += "}\n";
+    return out;
+}
+
+std::string Cpm::to_gantt(int scale) const {
+    if (scale <= 0) {
+        throw std::invalid_argument("scale must be positive");
+    }
+    const std::vector<TaskTimes> rows = schedule();
+    const int width = static_cast<int>(std::llround(makespan() * scale));
+    std::string out;
+    for (const TaskTimes& row : rows) {
+        const int start = static_cast<int>(std::llround(row.early_start * scale));
+        const int end = static_cast<int>(std::llround(row.early_finish * scale));
+        const int slack = static_cast<int>(std::llround(row.late_finish * scale));
+        out += row.name;
+        out += std::string(row.name.size() < 12 ? 12 - row.name.size() : 0, ' ');
+        out += '|';
+        for (int i = 0; i < width; ++i) {
+            if (i >= start && i < end) {
+                out += '#';
+            } else if (i >= end && i < slack) {
+                out += '.';
+            } else {
+                out += ' ';
+            }
+        }
+        out += '|';
+        out += '\n';
+    }
+    return out;
+}
+
 const std::string* Cpm::dominating_predecessor(
     const std::string& name,
     const std::unordered_map<std::string, double>& finish) const {

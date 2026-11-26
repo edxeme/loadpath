@@ -217,6 +217,11 @@ TEST(report_matches_the_cross_port_golden) {
         "  short       es=2 ef=5 ls=6 lf=9 float=4\n"
         "  long        es=2 ef=9 ls=2 lf=9 float=0\n"
         "  z           es=9 ef=10 ls=9 lf=10 float=0\n"
+        "gantt (scale=2):\n"
+        "  a           |####                |\n"
+        "  short       |    ######........  |\n"
+        "  long        |    ##############  |\n"
+        "  z           |                  ##|\n"
         "mermaid:\n"
         "  graph LR\n"
         "      a[\"a (2)\"] --> short[\"short (3)\"]\n"
@@ -224,6 +229,51 @@ TEST(report_matches_the_cross_port_golden) {
         "      short[\"short (3)\"] --> z[\"z (1)\"]\n"
         "      long[\"long (7)\"] ==> z[\"z (1)\"]\n";
     CHECK(loadpath::render(cpm) == expected);
+}
+
+TEST(dot_marks_binding_critical_edges_as_bold) {
+    Cpm cpm;
+    cpm.add_task("a", 2)
+        .add_task("short", 3)
+        .add_task("long", 7)
+        .add_task("z", 1)
+        .add_dependency("a", "short")
+        .add_dependency("a", "long")
+        .add_dependency("short", "z")
+        .add_dependency("long", "z");
+
+    const std::string expected =
+        "digraph loadpath {\n"
+        "  rankdir=LR;\n"
+        "  a [label=\"a (2)\"];\n"
+        "  short [label=\"short (3)\"];\n"
+        "  long [label=\"long (7)\"];\n"
+        "  z [label=\"z (1)\"];\n"
+        "  a -> short;\n"
+        "  a -> long [style=bold];\n"
+        "  short -> z;\n"
+        "  long -> z [style=bold];\n"
+        "}\n";
+    CHECK(cpm.to_dot() == expected);
+}
+
+TEST(gantt_draws_work_bars_and_float_dots) {
+    Cpm cpm;
+    cpm.add_task("a", 2)
+        .add_task("short", 3)
+        .add_task("long", 7)
+        .add_task("z", 1)
+        .add_dependency("a", "short")
+        .add_dependency("a", "long")
+        .add_dependency("short", "z")
+        .add_dependency("long", "z");
+
+    const std::string expected =
+        "a           |####                |\n"
+        "short       |    ######........  |\n"
+        "long        |    ##############  |\n"
+        "z           |                  ##|\n";
+    CHECK(cpm.to_gantt(2) == expected);
 }
 
 TEST(cycle_is_rejected) {

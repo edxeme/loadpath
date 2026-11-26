@@ -80,6 +80,13 @@ public:
     /// Mermaid flowchart: heavy arrows on binding critical edges.
     [[nodiscard]] std::string to_mermaid() const;
 
+    /// Graphviz digraph: bold edges on binding critical dependencies.
+    [[nodiscard]] std::string to_dot() const;
+
+    /// ASCII Gantt chart at the given characters-per-time-unit scale: '#'
+    /// covers the work span, '.' the float up to late finish.
+    [[nodiscard]] std::string to_gantt(int scale) const;
+
     [[nodiscard]] std::size_t task_count() const { return tasks_.size(); }
 
 private:

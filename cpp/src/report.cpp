@@ -34,9 +34,17 @@ std::string render(const Cpm& cpm) {
             << " float=" << fmt_number(row.total_float) << "\n";
     }
 
+    std::string line;
+    out << "gantt (scale=2):\n";
+    std::istringstream gantt(cpm.to_gantt(2));
+    while (std::getline(gantt, line)) {
+        if (!line.empty()) {
+            out << "  " << line << "\n";
+        }
+    }
+
     out << "mermaid:\n";
     std::istringstream mermaid(cpm.to_mermaid());
-    std::string line;
     while (std::getline(mermaid, line)) {
         if (!line.empty()) {
             out << "  " << line << "\n";
